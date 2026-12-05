@@ -2,9 +2,12 @@
     "use strict";
     var E = window.Etiketten;
     var MAP_KEY = "etiketten.mapping.v1";
+    var RULES_KEY = "etiketten.rules.v1";
+    var MANUAL_KEY = "etiketten.manual.v1";
 
     var sheets = null; // [{name, rows}]
     var parsed = null;
+    var current = []; // labels after split rules + manual rows
 
     var $ = function (id) {
         return document.getElementById(id);
@@ -20,6 +23,32 @@
     function saveMap(m) {
         try {
             localStorage.setItem(MAP_KEY, JSON.stringify(m));
+        } catch (e) {}
+    }
+
+    function loadRules() {
+        try {
+            return JSON.parse(localStorage.getItem(RULES_KEY)) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+    function saveRules(r) {
+        try {
+            localStorage.setItem(RULES_KEY, JSON.stringify(r));
+        } catch (e) {}
+    }
+    function loadManuals() {
+        try {
+            var v = JSON.parse(localStorage.getItem(MANUAL_KEY));
+            return Array.isArray(v) ? v : [];
+        } catch (e) {
+            return [];
+        }
+    }
+    function saveManuals(m) {
+        try {
+            localStorage.setItem(MANUAL_KEY, JSON.stringify(m));
         } catch (e) {}
     }
 
@@ -81,7 +110,10 @@
         var blocking = parsed.missing;
         renderMapping(blocking);
         if (blocking.length) {
+            current = [];
             $("options").hidden = true;
+            $("rulesPanel").hidden = true;
+            $("rulesList").textContent = "";
             $("pages").textContent = "";
             setStatus(
                 "Niet alle kolommen werden herkend. Kies hieronder welke kolom bij elk veld hoort.",
@@ -89,24 +121,180 @@
             );
             return;
         }
-        if (!parsed.lines.length) {
+        refresh();
+    }
+
+    // A handmatige regel omgezet in hetzelfde vorm als een orderregel.
+    function manualToLine(m) {
+        var key = m.pickupKey || "";
+        var when = key ? key.slice(8, 10) + "/" + key.slice(5, 7) + "/" + key.slice(2, 4) : "";
+        return {
+            orderKey: m.orderNo || "handmatig",
+            orderNo: m.orderNo || "",
+            customer: m.customer || "",
+            pickupText: when,
+            pickupKey: key,
+            time: "",
+            product: m.product || "",
+            qty: m.qty > 0 ? String(m.qty) : "",
+            variant: "",
+            remark: m.remark || "",
+            category: m.category || "",
+            manual: true,
+        };
+    }
+
+    // Bouwt de labellijst: orderregels + handmatige regels,
+    // uitgesplitst volgens de regels per categorie.
+    function refresh() {
+        var manuals = loadManuals();
+        var base = parsed ? parsed.lines : [];
+        current = E.applySplitRules(
+            base.concat(manuals.map(manualToLine)),
+            loadRules(),
+        );
+
+        renderRules(base);
+        renderManualList();
+
+        var warns = warnings(current);
+        var parts = [];
+        if (parsed && parsed.lines.length) {
+            parts.push(
+                parsed.lines.length +
+                    " orderlijnen (blad “" +
+                    parsed.sheetInfo.lines +
+                    "”)",
+            );
+        }
+        if (manuals.length) parts.push(manuals.length + " handmatige regels");
+        if (parts.length) {
+            setStatus(
+                parts.join(" + ") + " → " + current.length + " etiketten.",
+                false,
+            );
+            if (warns.length) $("status").className = "msg warn";
+        } else if (parsed) {
+            setStatus("Geen orderlijnen gevonden in dit bestand.", true);
+        } else {
+            setStatus("");
+        }
+
+        if (!current.length) {
             $("options").hidden = true;
             $("pages").textContent = "";
-            setStatus("Geen orderlijnen gevonden in dit bestand.", true);
+            $("summary").textContent = "";
+            $("print").disabled = true;
             return;
         }
-        var warns = warnings(parsed.lines);
-        setStatus(
-            parsed.lines.length +
-                " orderlijnen gevonden (blad “" +
-                parsed.sheetInfo.lines +
-                "”)." +
-                (warns.length ? " Let op: " + warns.join(" ") : ""),
-        );
-        if (warns.length) $("status").className = "msg warn";
         fillDates();
         $("options").hidden = false;
         render();
+    }
+
+    function renderRules(base) {
+        var panel = $("rulesPanel");
+        var host = $("rulesList");
+        host.textContent = "";
+        var counts = {};
+        var order = [];
+        base.forEach(function (l) {
+            var key = E.norm(l.category || "");
+            if (!key) return;
+            if (!counts[key]) {
+                counts[key] = { name: l.category, n: 0 };
+                order.push(key);
+            }
+            counts[key].n++;
+        });
+        if (!order.length) {
+            panel.hidden = true;
+            return;
+        }
+        panel.hidden = false;
+        var rules = loadRules();
+        order.sort(function (a, b) {
+            return counts[b].n - counts[a].n;
+        });
+        order.forEach(function (key) {
+            var stored = rules[key];
+            var def = E.DEFAULT_RULES[key];
+            var mode = stored ? stored.mode : def ? def.mode : "single";
+            var row = el("div", "rule-row");
+            row.appendChild(
+                el(
+                    "span",
+                    "rule-name",
+                    counts[key].name + " (" + counts[key].n + " regels)",
+                ),
+            );
+            var sel = document.createElement("select");
+            [
+                ["single", "1 etiket per orderregel"],
+                ["unit", "1 etiket per stuk"],
+                ["perN", "N stuks per etiket"],
+            ].forEach(function (opt) {
+                var o = document.createElement("option");
+                o.value = opt[0];
+                o.textContent = opt[1];
+                sel.appendChild(o);
+            });
+            sel.value = mode;
+            var per = document.createElement("input");
+            per.type = "number";
+            per.min = "2";
+            per.value = stored && stored.per ? stored.per : 2;
+            per.hidden = mode !== "perN";
+            per.title = "Stuks per etiket";
+            var apply = function () {
+                var r = loadRules();
+                r[key] = {
+                    mode: sel.value,
+                    per: Math.max(2, parseInt(per.value, 10) || 2),
+                };
+                saveRules(r);
+                refresh();
+            };
+            sel.addEventListener("change", function () {
+                per.hidden = sel.value !== "perN";
+                apply();
+            });
+            per.addEventListener("change", apply);
+            row.appendChild(sel);
+            row.appendChild(per);
+            host.appendChild(row);
+        });
+    }
+
+    function renderManualList() {
+        var host = $("manualList");
+        host.textContent = "";
+        loadManuals().forEach(function (m) {
+            var row = el("div", "manual-row");
+            var bits = [
+                (m.qty > 1 ? m.qty + " × " : "") + m.product,
+                m.category,
+                m.customer,
+                m.pickupKey
+                    ? m.pickupKey.split("-").reverse().join("/")
+                    : "",
+                m.orderNo,
+                m.remark,
+            ].filter(Boolean);
+            row.appendChild(el("span", "manual-desc", bits.join(" · ")));
+            var btn = el("button", "secondary", "Verwijderen");
+            btn.type = "button";
+            btn.addEventListener("click", function () {
+                saveManuals(
+                    loadManuals().filter(function (x) {
+                        return x.id !== m.id;
+                    }),
+                );
+                refresh();
+            });
+            row.appendChild(btn);
+            host.appendChild(row);
+        });
     }
 
     function warnings(lines) {
@@ -189,7 +377,7 @@
         all.textContent = "Alle datums";
         sel.appendChild(all);
         var seen = {};
-        parsed.lines.forEach(function (l) {
+        current.forEach(function (l) {
             if (l.pickupKey && !seen[l.pickupKey])
                 seen[l.pickupKey] = l.pickupText;
         });
@@ -226,7 +414,7 @@
         var prod = el(
             "div",
             "prod",
-            (l.qty !== "" ? l.qty + " × " : "") + l.product,
+            (parseInt(l.qty, 10) > 1 ? l.qty + " × " : "") + l.product,
         );
         d.appendChild(prod);
 
@@ -256,10 +444,10 @@
     }
 
     function render() {
-        if (!parsed || !parsed.lines.length) return;
+        if (!current.length) return;
         var fmt = E.FORMATS[$("format").value];
         var dateKey = $("dateFilter").value;
-        var lines = parsed.lines.filter(function (l) {
+        var lines = current.filter(function (l) {
             return !dateKey || l.pickupKey === dateKey;
         });
         lines = E.sortLines(lines, $("sort").value);
@@ -321,6 +509,34 @@
         if (sheets) parse();
     });
     updateResetButton();
+    renderManualList();
+    $("addManual").addEventListener("click", function () {
+        var product = $("mProduct").value.trim();
+        if (!product) {
+            setStatus("Vul een productnaam in voor een handmatige regel.", true);
+            $("mProduct").focus();
+            return;
+        }
+        var manuals = loadManuals();
+        manuals.push({
+            id: Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+            product: product,
+            category: $("mCategory").value.trim(),
+            qty: Math.max(1, parseInt($("mQty").value, 10) || 1),
+            customer: $("mCustomer").value.trim(),
+            pickupKey: $("mDate").value || "",
+            orderNo: $("mOrderNo").value.trim(),
+            remark: $("mRemark").value.trim(),
+        });
+        saveManuals(manuals);
+        ["mProduct", "mCategory", "mCustomer", "mDate", "mOrderNo", "mRemark"].forEach(
+            function (id) {
+                $(id).value = "";
+            },
+        );
+        $("mQty").value = "1";
+        refresh();
+    });
     $("print").addEventListener("click", function () {
         window.print();
     });

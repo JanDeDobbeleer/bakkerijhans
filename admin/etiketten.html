@@ -67,6 +67,8 @@
             }
             select,
             input[type="number"],
+            input[type="text"],
+            input[type="date"],
             input[type="file"] {
                 font: inherit;
                 padding: 0.4rem 0.5rem;
@@ -77,6 +79,27 @@
             }
             input[type="number"] {
                 width: 5.5rem;
+            }
+            .panel h2 {
+                font-size: 1rem;
+                margin: 0 0 0.25rem;
+            }
+            .rule-row,
+            .manual-row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.75rem;
+                align-items: center;
+                padding: 0.4rem 0;
+                border-top: 1px solid var(--border);
+            }
+            .rule-row .rule-name,
+            .manual-row .manual-desc {
+                flex: 1 1 16rem;
+                min-width: 0;
+            }
+            .manual-row .manual-desc {
+                font-size: 0.9rem;
             }
             button {
                 font: inherit;
@@ -272,6 +295,16 @@
                 <div id="mapping" hidden></div>
             </div>
 
+            <div class="panel" id="rulesPanel" hidden>
+                <h2>Verdeling per categorie</h2>
+                <p class="hint">
+                    Bepaal per categorie hoeveel etiketten er per orderregel
+                    komen. Brood staat standaard op “1 etiket per stuk”.
+                    Instellingen worden bewaard in deze browser.
+                </p>
+                <div id="rulesList"></div>
+            </div>
+
             <div class="panel" id="options" hidden>
                 <div class="row">
                     <label class="field">
@@ -324,6 +357,47 @@
                     Tip: kies in het printvenster schaal “100 %” en zet marges
                     op “Geen”. Kies “Opslaan als PDF” om een PDF te bewaren.
                 </p>
+            </div>
+
+            <div class="panel" id="manualPanel">
+                <h2>Handmatige etiketten</h2>
+                <p class="hint">
+                    Voer zelf een regel in voor een project of correctie. Deze
+                    regels worden mee geteld, gesorteerd en afgedrukt, en worden
+                    bewaard in deze browser.
+                </p>
+                <div class="row">
+                    <label class="field">
+                        Productnaam
+                        <input type="text" id="mProduct" />
+                    </label>
+                    <label class="field">
+                        Categorie
+                        <input type="text" id="mCategory" />
+                    </label>
+                    <label class="field">
+                        Aantal
+                        <input type="number" id="mQty" min="1" value="1" />
+                    </label>
+                    <label class="field">
+                        Klantnaam
+                        <input type="text" id="mCustomer" />
+                    </label>
+                    <label class="field">
+                        Afhaaldatum
+                        <input type="date" id="mDate" />
+                    </label>
+                    <label class="field">
+                        Bestelnummer
+                        <input type="text" id="mOrderNo" />
+                    </label>
+                    <label class="field">
+                        Opmerking
+                        <input type="text" id="mRemark" />
+                    </label>
+                    <button type="button" id="addManual">Rij toevoegen</button>
+                </div>
+                <div id="manualList"></div>
             </div>
         </div>
 
