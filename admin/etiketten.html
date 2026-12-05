@@ -6,7 +6,7 @@
         <meta name="robots" content="noindex, nofollow" />
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+            content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
         />
         <title>Etiketten afdrukken – Bakkerij Hans</title>
         <style>
@@ -40,6 +40,24 @@
             h1 {
                 font-size: 1.5rem;
                 margin: 0 0 0.25rem;
+            }
+            .title-row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.75rem;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .badge {
+                display: inline-block;
+                min-width: 1.4em;
+                padding: 0 0.4em;
+                margin-left: 0.35em;
+                border-radius: 999px;
+                background: var(--primary-dark);
+                color: #fff;
+                font-size: 0.8em;
+                text-align: center;
             }
             .hint {
                 color: var(--bark-light);
@@ -144,6 +162,45 @@
             }
             [hidden] {
                 display: none !important;
+            }
+
+            /* ---- Sidebar drawer ---- */
+            .drawer {
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: min(26rem, 100vw);
+                background: var(--cream);
+                border-left: 1px solid var(--border);
+                box-shadow: -4px 0 16px rgb(0 0 0 / 0.18);
+                transform: translateX(105%);
+                transition: transform 0.2s ease;
+                overflow-y: auto;
+                padding: 1rem;
+                z-index: 20;
+            }
+            .drawer.open {
+                transform: translateX(0);
+            }
+            .drawer h2 {
+                font-size: 1.1rem;
+                margin: 0 0 0.25rem;
+            }
+            .drawer-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                margin-bottom: 0.5rem;
+            }
+            .drawer .row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.6rem;
+            }
+            .drawer .row button {
+                align-self: flex-start;
             }
 
             /* ---- Sheet preview (screen) ---- */
@@ -253,6 +310,9 @@
                 .controls {
                     display: none !important;
                 }
+                .drawer {
+                    display: none !important;
+                }
                 .pages {
                     display: block;
                     padding: 0;
@@ -275,7 +335,18 @@
     </head>
     <body>
         <div class="controls">
-            <h1>Etiketten afdrukken</h1>
+            <div class="title-row">
+                <h1>Etiketten afdrukken</h1>
+                <button
+                    type="button"
+                    class="secondary"
+                    id="drawerToggle"
+                    aria-expanded="false"
+                    aria-controls="drawer"
+                >
+                    Handmatige etiketten<span class="badge" id="manualCount" hidden></span>
+                </button>
+            </div>
 
             <div class="panel">
                 <div class="row">
@@ -295,7 +366,7 @@
                 <div id="mapping" hidden></div>
             </div>
 
-            <div class="panel" id="rulesPanel" hidden>
+            <div class="panel" id="rulesPanel">
                 <h2>Verdeling per categorie</h2>
                 <p class="hint">
                     Bepaal per categorie hoeveel etiketten er per orderregel
@@ -303,6 +374,24 @@
                     Instellingen worden bewaard in deze browser.
                 </p>
                 <div id="rulesList"></div>
+                <p class="hint" id="rulesEmpty">
+                    Nog geen categorien geladen — laad een orderbestand, of
+                    importeer hier een regelbestand om de standaardverdeling te
+                    vervangen.
+                </p>
+                <div class="row" style="margin-top: 0.75rem">
+                    <button type="button" class="secondary" id="exportRules">
+                        Regels exporteren
+                    </button>
+                    <label class="field">
+                        Regels importeren
+                        <input
+                            type="file"
+                            id="importRules"
+                            accept=".json,application/json"
+                        />
+                    </label>
+                </div>
             </div>
 
             <div class="panel" id="options" hidden>
@@ -358,48 +447,57 @@
                     op “Geen”. Kies “Opslaan als PDF” om een PDF te bewaren.
                 </p>
             </div>
-
-            <div class="panel" id="manualPanel">
-                <h2>Handmatige etiketten</h2>
-                <p class="hint">
-                    Voer zelf een regel in voor een project of correctie. Deze
-                    regels worden mee geteld, gesorteerd en afgedrukt, en worden
-                    bewaard in deze browser.
-                </p>
-                <div class="row">
-                    <label class="field">
-                        Productnaam
-                        <input type="text" id="mProduct" />
-                    </label>
-                    <label class="field">
-                        Categorie
-                        <input type="text" id="mCategory" />
-                    </label>
-                    <label class="field">
-                        Aantal
-                        <input type="number" id="mQty" min="1" value="1" />
-                    </label>
-                    <label class="field">
-                        Klantnaam
-                        <input type="text" id="mCustomer" />
-                    </label>
-                    <label class="field">
-                        Afhaaldatum
-                        <input type="date" id="mDate" />
-                    </label>
-                    <label class="field">
-                        Bestelnummer
-                        <input type="text" id="mOrderNo" />
-                    </label>
-                    <label class="field">
-                        Opmerking
-                        <input type="text" id="mRemark" />
-                    </label>
-                    <button type="button" id="addManual">Rij toevoegen</button>
-                </div>
-                <div id="manualList"></div>
-            </div>
         </div>
+
+        <aside
+            class="drawer"
+            id="drawer"
+            aria-label="Handmatige etiketten"
+        >
+            <div class="drawer-head">
+                <h2>Handmatige etiketten</h2>
+                <button type="button" class="secondary" id="drawerClose">
+                    Sluiten
+                </button>
+            </div>
+            <p class="hint">
+                Voer zelf een regel in voor een project of correctie. Deze
+                regels worden mee geteld, gesorteerd en afgedrukt, en worden
+                bewaard in deze browser.
+            </p>
+            <div class="row">
+                <label class="field">
+                    Productnaam
+                    <input type="text" id="mProduct" />
+                </label>
+                <label class="field">
+                    Categorie
+                    <input type="text" id="mCategory" />
+                </label>
+                <label class="field">
+                    Aantal
+                    <input type="number" id="mQty" min="1" value="1" />
+                </label>
+                <label class="field">
+                    Klantnaam
+                    <input type="text" id="mCustomer" />
+                </label>
+                <label class="field">
+                    Afhaaldatum
+                    <input type="date" id="mDate" />
+                </label>
+                <label class="field">
+                    Bestelnummer
+                    <input type="text" id="mOrderNo" />
+                </label>
+                <label class="field">
+                    Opmerking
+                    <input type="text" id="mRemark" />
+                </label>
+                <button type="button" id="addManual">Rij toevoegen</button>
+            </div>
+            <div id="manualList"></div>
+        </aside>
 
         <div class="pages" id="pages" aria-label="Voorbeeld van de etiketten"></div>
 

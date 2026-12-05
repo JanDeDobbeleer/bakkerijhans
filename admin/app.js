@@ -38,6 +38,26 @@
             localStorage.setItem(RULES_KEY, JSON.stringify(r));
         } catch (e) {}
     }
+
+    // The swappable rule set: shipped as a plain JSON file next to this page.
+    // A successful load replaces the built-in defaults; failures keep them.
+    function loadRuleFile() {
+        fetch("etiketten.rules.json", { cache: "no-cache" })
+            .then(function (r) {
+                return r.ok ? r.json() : null;
+            })
+            .then(function (json) {
+                if (!json || typeof json !== "object" || Array.isArray(json))
+                    return;
+                var had = Object.keys(E.DEFAULT_RULES).length;
+                Object.keys(json).forEach(function (k) {
+                    E.DEFAULT_RULES[E.norm(k)] = json[k];
+                });
+                if (Object.keys(E.DEFAULT_RULES).length !== had && parsed)
+                    refresh();
+            })
+            .catch(function () {});
+    }
     function loadManuals() {
         try {
             var v = JSON.parse(localStorage.getItem(MANUAL_KEY));
@@ -112,7 +132,6 @@
         if (blocking.length) {
             current = [];
             $("options").hidden = true;
-            $("rulesPanel").hidden = true;
             $("rulesList").textContent = "";
             $("pages").textContent = "";
             setStatus(
@@ -193,7 +212,6 @@
     }
 
     function renderRules(base) {
-        var panel = $("rulesPanel");
         var host = $("rulesList");
         host.textContent = "";
         var counts = {};
@@ -208,10 +226,10 @@
             counts[key].n++;
         });
         if (!order.length) {
-            panel.hidden = true;
+            $("rulesEmpty").hidden = false;
             return;
         }
-        panel.hidden = false;
+        $("rulesEmpty").hidden = true;
         var rules = loadRules();
         order.sort(function (a, b) {
             return counts[b].n - counts[a].n;
@@ -269,6 +287,10 @@
     function renderManualList() {
         var host = $("manualList");
         host.textContent = "";
+        var badge = $("manualCount");
+        var n = loadManuals().length;
+        badge.textContent = n ? String(n) : "";
+        badge.hidden = !n;
         loadManuals().forEach(function (m) {
             var row = el("div", "manual-row");
             var bits = [
@@ -510,6 +532,112 @@
     });
     updateResetButton();
     renderManualList();
+    loadRuleFile();
+
+    // ---- Sidebar drawer ----
+    function setDrawer(open) {
+        $("drawer").classList.toggle("open", open);
+        $("drawerToggle").setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) $("mProduct").focus();
+    }
+    $("drawerToggle").addEventListener("click", function () {
+        setDrawer(!$("drawer").classList.contains("open"));
+    });
+    $("drawerClose").addEventListener("click", function () {
+        setDrawer(false);
+    });
+    document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && $("drawer").classList.contains("open"))
+            setDrawer(false);
+    });
+    ["mProduct", "mCategory", "mCustomer", "mOrderNo", "mRemark"].forEach(
+        function (id) {
+            $(id).addEventListener("keydown", function (ev) {
+                if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    $("addManual").click();
+                }
+            });
+        },
+    );
+
+    // ---- Rule export/import ----
+    $("exportRules").addEventListener("click", function () {
+        var stored = loadRules();
+        var keys = {};
+        Object.keys(E.DEFAULT_RULES).forEach(function (k) {
+            keys[k] = 1;
+        });
+        Object.keys(stored).forEach(function (k) {
+            keys[k] = 1;
+        });
+        var out = {};
+        Object.keys(keys)
+            .sort()
+            .forEach(function (k) {
+                out[k] = stored[k]
+                    ? { mode: stored[k].mode, per: stored[k].per }
+                    : E.DEFAULT_RULES[k];
+            });
+        var blob = new Blob([JSON.stringify(out, null, 4) + "\n"], {
+            type: "application/json",
+        });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "etiketten-regels.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+            URL.revokeObjectURL(url);
+        }, 1000);
+        setStatus("Regels geëxporteerd naar etiketten-regels.json.");
+    });
+    $("importRules").addEventListener("change", function (ev) {
+        var f = ev.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onerror = function () {
+            setStatus("Het regelbestand kon niet gelezen worden.", true);
+        };
+        reader.onload = function () {
+            try {
+                var json = JSON.parse(String(reader.result));
+                if (!json || typeof json !== "object" || Array.isArray(json))
+                    throw new Error("shape");
+                var rules = {};
+                Object.keys(json).forEach(function (k) {
+                    var r = json[k];
+                    if (
+                        r &&
+                        (r.mode === "single" ||
+                            r.mode === "unit" ||
+                            r.mode === "perN")
+                    ) {
+                        rules[E.norm(k)] = {
+                            mode: r.mode,
+                            per: Math.max(2, parseInt(r.per, 10) || 2),
+                        };
+                    }
+                });
+                saveRules(rules);
+                refresh();
+                setStatus(
+                    "Regels geïmporteerd uit " + f.name + ".",
+                    false,
+                );
+            } catch (e) {
+                setStatus(
+                    'Dit regelbestand kon niet gelezen worden. Verwacht JSON, bijvoorbeeld { "brood": { "mode": "unit" } }.',
+                    true,
+                );
+            }
+            ev.target.value = "";
+        };
+        reader.readAsText(f);
+    });
+
     $("addManual").addEventListener("click", function () {
         var product = $("mProduct").value.trim();
         if (!product) {
