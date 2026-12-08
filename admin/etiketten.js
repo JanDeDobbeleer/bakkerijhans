@@ -37,6 +37,9 @@
         time: { aliases: ["tijdstip", "afhaaltijd", "uur", "tijd"] },
         product: { aliases: ["naam", "product", "productnaam", "artikel"] },
         qty: { aliases: ["aantal", "hoeveelheid", "stuks", "qty"] },
+        category: {
+            aliases: ["categorienaam", "categorie", "category", "groep"],
+        },
         variant: { aliases: ["prijskeuze", "opties", "variant"], multi: true },
         remark: { aliases: ["opmerking", "opmerkingen", "notitie"] },
     };
@@ -49,6 +52,7 @@
         time: "Tijdstip",
         product: "Productnaam",
         qty: "Aantal",
+        category: "Categorienaam",
         variant: "Prijskeuze / opties",
         remark: "Opmerking",
     };
@@ -162,6 +166,14 @@
         return idx == null ? "" : clean(row[idx]);
     }
 
+    // Raw, unnormalised cell value: the catalogue lookup (products.json)
+    // matches product names exactly, including internal and trailing spaces.
+    function rawCell(row, idx) {
+        if (idx == null) return "";
+        var v = row[idx];
+        return v == null ? "" : String(v);
+    }
+
     function text(v) {
         return v instanceof Date ? "" : String(v);
     }
@@ -247,6 +259,7 @@
         var lines = [];
         linesSheet.rows.forEach(function (row) {
             var product = text(cell(row, lc.product));
+            var productRaw = rawCell(row, lc.product);
             var qty = cell(row, lc.qty);
             if (!product && qty === "") return; // blank row
             var own = orderOf(row, lc);
@@ -276,7 +289,9 @@
                 pickupKey: pickup ? pickup.key : "",
                 time: time,
                 product: product.replace(/\s+/g, " "),
+                productRaw: productRaw,
                 qty: qty === "" ? "" : text(qty),
+                category: text(cell(row, lc.category)),
                 variant: variant,
                 remark: text(cell(row, lc.remark)),
             });
@@ -303,6 +318,87 @@
                 orders: ordersSheet ? ordersSheet.name : null,
             },
         };
+    }
+
+    // ---- Split rules -----------------------------------------------------
+    // Per category, how many labels an order line becomes:
+    //   "single": one label per order line (default)
+    //   "unit":   one label per individual item (bread: 10 -> 10 labels)
+    //   "perN":   labels holding at most `per` items each
+    // Rules are keyed by the normalized category name.
+
+    var DEFAULT_RULES = {
+        brood: { mode: "unit" },
+    };
+
+    function ruleFor(rules, category) {
+        var key = norm(category || "");
+        if (!key) return { mode: "single" };
+        var r = rules ? rules[key] : null;
+        if (r && r.mode) return r;
+        if (DEFAULT_RULES[key]) return DEFAULT_RULES[key];
+        return { mode: "single" };
+    }
+
+    function copyLine(l) {
+        var c = {};
+        for (var k in l) {
+            if (Object.prototype.hasOwnProperty.call(l, k)) c[k] = l[k];
+        }
+        return c;
+    }
+
+    // Expand order lines into label lines according to the rules.
+    // Returns a new array; every label carries groupId/splitIndex/splitTotal.
+    function applySplitRules(lines, rules) {
+        var out = [];
+        var gid = 0;
+        lines.forEach(function (l) {
+            var rule = ruleFor(rules, l.category);
+            var qty = parseInt(l.qty, 10);
+            var parts = [l];
+            if (rule.mode === "unit" && qty > 1) {
+                parts = [];
+                for (var i = 0; i < qty; i++) {
+                    var c = copyLine(l);
+                    c.qty = "1";
+                    parts.push(c);
+                }
+            } else if (rule.mode === "perN" && qty > 1) {
+                var per = Math.max(1, parseInt(rule.per, 10) || 1);
+                if (per > 1) {
+                    parts = [];
+                    var left = qty;
+                    while (left > 0) {
+                        var take = Math.min(per, left);
+                        var c2 = copyLine(l);
+                        c2.qty = String(take);
+                        parts.push(c2);
+                        left -= take;
+                    }
+                }
+            }
+            gid++;
+            parts.forEach(function (p, i) {
+                p.groupId = "g" + gid;
+                p.splitIndex = i + 1;
+                p.splitTotal = parts.length;
+                out.push(p);
+            });
+        });
+
+        // Position badge = position among the labels of that order.
+        var totals = {};
+        out.forEach(function (l) {
+            totals[l.orderKey] = (totals[l.orderKey] || 0) + 1;
+        });
+        var seen = {};
+        out.forEach(function (l) {
+            seen[l.orderKey] = (seen[l.orderKey] || 0) + 1;
+            l.index = seen[l.orderKey];
+            l.total = totals[l.orderKey];
+        });
+        return out;
     }
 
     // ---- Sheet layout ------------------------------------------------------
@@ -411,8 +507,11 @@
         FIELDS: FIELDS,
         LABELS: LABELS,
         FORMATS: FORMATS,
+        DEFAULT_RULES: DEFAULT_RULES,
         norm: norm,
         parseWorkbook: parseWorkbook,
+        applySplitRules: applySplitRules,
+        ruleFor: ruleFor,
         paginate: paginate,
         sortLines: sortLines,
     };
