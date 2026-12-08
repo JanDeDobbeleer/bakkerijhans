@@ -166,6 +166,14 @@
         return idx == null ? "" : clean(row[idx]);
     }
 
+    // Raw, unnormalised cell value: the catalogue lookup (products.json)
+    // matches product names exactly, including internal and trailing spaces.
+    function rawCell(row, idx) {
+        if (idx == null) return "";
+        var v = row[idx];
+        return v == null ? "" : String(v);
+    }
+
     function text(v) {
         return v instanceof Date ? "" : String(v);
     }
@@ -251,6 +259,7 @@
         var lines = [];
         linesSheet.rows.forEach(function (row) {
             var product = text(cell(row, lc.product));
+            var productRaw = rawCell(row, lc.product);
             var qty = cell(row, lc.qty);
             if (!product && qty === "") return; // blank row
             var own = orderOf(row, lc);
@@ -280,6 +289,7 @@
                 pickupKey: pickup ? pickup.key : "",
                 time: time,
                 product: product.replace(/\s+/g, " "),
+                productRaw: productRaw,
                 qty: qty === "" ? "" : text(qty),
                 category: text(cell(row, lc.category)),
                 variant: variant,
