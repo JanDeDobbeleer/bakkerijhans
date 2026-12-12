@@ -1,0 +1,133 @@
+/*
+ * Static bundle of the product catalogue (docs/products.json) and default
+ * split rules (docs/rules.json) so /admin/etiketten.html works both in
+ * production (where docs/ is not deployed) and when opened over file://.
+ */
+(function (root) {
+    "use strict";
+
+    var products = {
+        "Aardbeientaart of Verse Fruittaart": "Taarten",
+        "Abdijbrood": "Brood",
+        "Abrikozenflap bladerdeeg": "Koffiekoeken",
+        "Abrikozenflap speltdeeg": "Koffiekoeken",
+        "Abrikozentaart": "Taarten",
+        "Appelflap speltdeeg": "Koffiekoeken",
+        "Appeltaart": "Taarten",
+        "Bananentaart": "Taarten",
+        "Biscuit slagroom ": "Feestgebak",
+        "Bladerdeegkoek met chocoladestaafjes": "Koffiekoeken",
+        "Bresiliennetaart": "Taarten",
+        "Cacao-speltkoekjes": "Koekjes",
+        "Cacao-speltspiralen": "Koekjes",
+        "Choco Vegan": "Overige lekkernijen ",
+        "Chocomousse taart met versiering": "Feestgebak",
+        "chocomousse vegan": "Overige lekkernijen ",
+        "Chocomoussetaart vegan": "Taarten",
+        "Crème vierkant": "Koffiekoeken",
+        "Croissant": "Koffiekoeken",
+        "Dierenkoeken natuur": "Koekjes",
+        "Fjord (425g) (= koolhydraatarmer brood)": "Brood",
+        "FONDANT 10 Sintjes en pietjes ": "Chocolade (Lactosevrij)",
+        "FONDANT 13 Ronde dunne plaatjes ": "Chocolade (Lactosevrij)",
+        "FONDANT Holfiguur sint en holfiguur piet (2 stuks)": "Chocolade (Lactosevrij)",
+        "Frangipane met abrikozencorin": "Taarten",
+        "frangipanetaart met bosbessen": "Taarten",
+        "Frans brood": "Broodjes",
+        "Geschenkdoos": "Koekjes",
+        "Grijs brood": "Brood",
+        "Haksbergs Bruintje": "Brood",
+        "HAVER Bresilienne met HAVERmelkpudding": "Taarten",
+        "Haver Cranberry koekjes": "Koekjes",
+        "Honingkoek": "Koekjes",
+        "Kaastaart fantasie": "Taarten",
+        "Kaneel-appelkoek": "Koekjes",
+        "Kleine zanddeegkoekjes vegan": "Koekjes",
+        "Kriek/ananastaart ": "Taarten",
+        "Kriekenflap speltdeeg": "Koffiekoeken",
+        "Kriekentaart": "Taarten",
+        "Lachebekjes aardbei": "Koekjes",
+        "Lachebekjes abrikoos": "Koekjes",
+        "Lachebekjes Blauwe Bessen": "Koekjes",
+        "Masaibrood": "Brood",
+        "Multigranenbrood": "Brood",
+        "Notenbrood": "Brood",
+        "Olijven-zongedroogde tomaatjes brood (480g)": "Brood",
+        "Panterbrood": "Brood",
+        "Pittabroodje": "Broodjes",
+        "Pizza": "Hartige maaltijden",
+        "Pizzabodem 100% spelt": "Hartige maaltijden",
+        "PRAIRIE Multigranen brood": "Brood",
+        "Quiche: mediterranée": "Hartige maaltijden",
+        "Quiche: witloof-spek": "Hartige maaltijden",
+        "RIJSTCHOCOLADE   10 Sintjes en pietjes VEGAN": "Chocolade (Lactosevrij)",
+        "RIJSTCHOCOLADE   Ronde dunne plaatjes ": "Chocolade (Lactosevrij)",
+        "RIJSTCHOCOLADE MELKVRIJ  Holfiguur sint en holfiguur piet (2 stuks)": "Chocolade (Lactosevrij)",
+        "Rijstpap Vegan": "Overige lekkernijen ",
+        "Rijsttaart": "Taarten",
+        "Rogge 100%": "Brood",
+        "Roggebrood": "Brood",
+        "Rozijnenbol spelt": "Broodjes",
+        "Rozijnenkoek": "Koffiekoeken",
+        "Sandwich": "Broodjes",
+        "Smurfentaart zonder witte chocolade": "Taarten",
+        "Solare": "Brood",
+        "spelt chocoladebol": "Broodjes",
+        "Spelt puddingflap ": "Koffiekoeken",
+        "Spelt speciaal 100%": "Brood",
+        "Spelt speculaas verpakt in papieren zakje": "Koekjes",
+        "Speltbrood grijs 100%": "Brood",
+        "Speltbrood wit 100%": "Brood",
+        "SPELTbrood zuurdesem 100%": "Brood",
+        "speltpistolet ": "Broodjes",
+        "Speltsandwich": "Broodjes",
+        "Stekelbessentaart": "Taarten",
+        "Tarteletje abrikozencorrin": "Tarteletjes",
+        "Tarteletje appel met haverpudding": "Tarteletjes",
+        "Tarteletje banaan": "Tarteletjes",
+        "Tarteletje blauwbes of vers fruit zanddeeg": "Koffiekoeken",
+        "Tarteletje bresilienne": "Tarteletjes",
+        "Tarteletje chocomousse vegan": "Tarteletjes",
+        "Tarteletje chocomousse zanddeeg": "Koffiekoeken",
+        "Tarteletje ganache": "Koffiekoeken",
+        "Tarteletje krieken": "Tarteletjes",
+        "Tarteletje rijstpap  ": "Tarteletjes",
+        "Tarteletje smurfentaart": "Tarteletjes",
+        "Tarteletje stekelbessen": "Tarteletjes",
+        "Tarteletje TAARTENDEEG vers fruit": "Tarteletjes",
+        "Tarteletje woudvruchten": "Tarteletjes",
+        "Tarteletje ZANDDEEG vers fruit": "Tarteletjes",
+        "Tarteletje zwarte pruimen": "Tarteletjes",
+        "Tijgerpistolet": "Broodjes",
+        "Toendra (425g)": "Brood",
+        "Toendrapistolet": "Broodjes",
+        "Vruchtenbolletje (200g)": "Brood",
+        "Vruchten-noten-speltkoekjes": "Koekjes",
+        "Wit brood": "Brood",
+        "Witte pistolet": "Broodjes",
+        "Worstenbrood": "Hartige maaltijden",
+        "Woudvruchtentaart": "Taarten",
+        "Zuurdesembrood": "Brood",
+        "Zwarte pruimenflap speltdeeg": "Koffiekoeken",
+        "Zwarte pruimentaart": "Taarten",
+        "Spelt volkoren 100%": "Brood"
+    };
+
+    var rules = {
+        "default": "grouped",
+        "categories": {
+            "Brood": "individual",
+            "Taarten": "individual",
+            "Chocolade (Lactosevrij)": "individual",
+            "Koekjes": "individual"
+        }
+    };
+
+    var api = {
+        products: products,
+        rules: rules
+    };
+
+    if (typeof module !== "undefined" && module.exports) module.exports = api;
+    else root.EtikettenCatalog = api;
+})(typeof window !== "undefined" ? window : globalThis);

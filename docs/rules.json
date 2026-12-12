@@ -1,0 +1,9 @@
+{
+  "default": "grouped",
+  "categories": {
+    "Brood": "individual",
+    "Taarten": "individual",
+    "Chocolade (Lactosevrij)": "individual",
+    "Koekjes": "individual"
+  }
+}

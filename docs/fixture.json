@@ -1,0 +1,86 @@
+[
+  {
+    "Naam": "Roggebrood",
+    "Aantal": 1,
+    "Category": "Brood",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "Toendra (425g)",
+    "Aantal": 1,
+    "Category": "Brood",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "Spelt speculaas verpakt in papieren zakje",
+    "Aantal": 3,
+    "Category": "Koekjes",
+    "expectedRows": 3
+  },
+  {
+    "Naam": "Vruchten-noten-speltkoekjes",
+    "Aantal": 1,
+    "Category": "Koekjes",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "Olijven-zongedroogde tomaatjes brood (480g)",
+    "Aantal": 1,
+    "Category": "Brood",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "Spelt speciaal 100%",
+    "Aantal": 2,
+    "Category": "Brood",
+    "expectedRows": 2
+  },
+  {
+    "Naam": "Lachebekjes Blauwe Bessen",
+    "Aantal": 1,
+    "Category": "Koekjes",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "Rozijnenbol spelt",
+    "Aantal": 3,
+    "Category": "Broodjes",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "spelt chocoladebol",
+    "Aantal": 2,
+    "Category": "Broodjes",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "RIJSTCHOCOLADE   10 Sintjes en pietjes VEGAN",
+    "Aantal": 2,
+    "Category": "Chocolade (Lactosevrij)",
+    "expectedRows": 2
+  },
+  {
+    "Naam": "RIJSTCHOCOLADE   10 Sintjes en pietjes VEGAN",
+    "Aantal": 1,
+    "Category": "Chocolade (Lactosevrij)",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "RIJSTCHOCOLADE MELKVRIJ  Holfiguur sint en holfiguur piet (2 stuks)",
+    "Aantal": 2,
+    "Category": "Chocolade (Lactosevrij)",
+    "expectedRows": 2
+  },
+  {
+    "Naam": "Appelflap speltdeeg",
+    "Aantal": 4,
+    "Category": "Koffiekoeken",
+    "expectedRows": 1
+  },
+  {
+    "Naam": "Speltsandwich",
+    "Aantal": 18,
+    "Category": "Broodjes",
+    "expectedRows": 1
+  }
+]

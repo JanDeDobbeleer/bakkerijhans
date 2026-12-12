@@ -11,10 +11,13 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const T = require("./etiketten.transform.js");
+const E = require("./etiketten.js");
+const C = require("./etiketten.catalog.js");
 
 const here = new URL(".", import.meta.url);
 const products = JSON.parse(readFileSync(new URL("../docs/products.json", here), "utf8"));
 const rules = JSON.parse(readFileSync(new URL("../docs/rules.json", here), "utf8"));
+const adminRules = JSON.parse(readFileSync(new URL("./etiketten.rules.json", here), "utf8"));
 const fixture = JSON.parse(readFileSync(new URL("../docs/fixture.json", here), "utf8"));
 
 let failures = 0;
@@ -137,6 +140,65 @@ check(
     engine["brood"] && engine["brood"].mode === "unit" && engine["koekjes"] && engine["koekjes"].mode === "unit",
     JSON.stringify(engine),
 );
+
+// 10. Static admin/etiketten.catalog.js matches docs/products.json and docs/rules.json.
+check(
+    "etiketten.catalog.js products match docs/products.json",
+    JSON.stringify(C.products) === JSON.stringify(products),
+);
+check(
+    "etiketten.catalog.js rules match docs/rules.json",
+    JSON.stringify(C.rules) === JSON.stringify(rules),
+);
+
+// 11. admin/etiketten.rules.json and Etiketten.DEFAULT_RULES match docs/rules.json.
+const expectedEngineRules = T.rulesToEngine(rules, E.norm);
+check(
+    "etiketten.rules.json matches docs/rules.json",
+    JSON.stringify(adminRules) === JSON.stringify(expectedEngineRules),
+    JSON.stringify(adminRules),
+);
+check(
+    "Etiketten.DEFAULT_RULES matches docs/rules.json",
+    JSON.stringify(E.DEFAULT_RULES) === JSON.stringify(expectedEngineRules),
+    JSON.stringify(E.DEFAULT_RULES),
+);
+
+// 12. End-to-end Etiketten.parseWorkbook + catalogue lookup + applySplitRules.
+{
+    const sheets = [
+        {
+            name: "Bestellingen",
+            rows: [
+                ["Order ID", "Bestelnummer", "Afhaaldatum/Leverdatum", "Tijdstip", "Klantnaam"],
+                [1001, 101, "25/11/2026", "16:00", "Klant A"],
+            ],
+        },
+        {
+            name: "Producten",
+            rows: [
+                ["Winkelnaam", "Order ID", "Bestelnummer", "PLU", "Productcode (Kassa)", "Naam", "Prijskeuze", "Opties", "Opmerking", "Aantal"],
+                ...fixture.map((f) => ["Bakkerij Hans", 1001, 101, "", "", f.Naam, "", "", '""', f.Aantal]),
+            ],
+        },
+    ];
+    const parsed = E.parseWorkbook(sheets, {});
+    parsed.lines.forEach((l) => {
+        const cat = T.lookupCategory(C.products, l.productRaw);
+        if (cat != null) l.category = cat;
+    });
+    const split = E.applySplitRules(parsed.lines, {});
+    const speltLabels = split.filter((l) => l.product === "Spelt speciaal 100%");
+    check(
+        "parseWorkbook + EtikettenCatalog + applySplitRules splits bread and matches fixture",
+        parsed.missing.length === 0 &&
+            parsed.lines.every((l) => l.customer === "Klant A" && l.category !== "") &&
+            split.length === expectedRows &&
+            speltLabels.length === 2 &&
+            speltLabels.every((l) => l.qty === "1"),
+        `missing=${JSON.stringify(parsed.missing)} split=${split.length} spelt=${JSON.stringify(speltLabels.map((l) => l.qty))}`,
+    );
+}
 
 console.log(
     failures === 0

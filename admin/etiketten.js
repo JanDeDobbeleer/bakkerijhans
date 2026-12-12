@@ -329,6 +329,9 @@
 
     var DEFAULT_RULES = {
         brood: { mode: "unit" },
+        taarten: { mode: "unit" },
+        "chocolade lactosevrij": { mode: "unit" },
+        koekjes: { mode: "unit" },
     };
 
     function ruleFor(rules, category) {

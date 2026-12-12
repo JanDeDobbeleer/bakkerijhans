@@ -2,6 +2,7 @@
     "use strict";
     var E = window.Etiketten;
     var T = window.EtikettenTransform || null;
+    var C = window.EtikettenCatalog || null;
     var MAP_KEY = "etiketten.mapping.v1";
     var RULES_KEY = "etiketten.rules.v1";
     var MANUAL_KEY = "etiketten.manual.v1";
@@ -148,7 +149,38 @@
             );
     }
 
+    function applyCatalogPayload(products, rules) {
+        var changed = false;
+        if (
+            products &&
+            typeof products === "object" &&
+            !Array.isArray(products)
+        ) {
+            catalog = products;
+            changed = true;
+        }
+        if (
+            rules &&
+            typeof rules === "object" &&
+            !Array.isArray(rules) &&
+            rules.categories
+        ) {
+            var engineRules = T ? T.rulesToEngine(rules, E.norm) : {};
+            Object.keys(engineRules).forEach(function (k) {
+                E.DEFAULT_RULES[k] = engineRules[k];
+            });
+            // Onthoud de originele (net geschreven) categorienaam voor
+            // de wizard; de engine-sleutels zijn genormeerd (klein).
+            Object.keys(rules.categories).forEach(function (orig) {
+                ruleDisplayNames[E.norm(orig)] = orig;
+            });
+            changed = true;
+        }
+        return changed;
+    }
+
     function loadCatalog() {
+        if (C && applyCatalogPayload(C.products, C.rules)) return;
         if (!T || typeof T.lookupCategory !== "function") return;
         Promise.all(
             ["../docs/products.json", "../docs/rules.json"].map(function (u) {
@@ -158,35 +190,7 @@
             }),
         )
             .then(function (res) {
-                var products = res[0];
-                var rules = res[1];
-                var changed = false;
-                if (
-                    products &&
-                    typeof products === "object" &&
-                    !Array.isArray(products)
-                ) {
-                    catalog = products;
-                    changed = true;
-                }
-                if (
-                    rules &&
-                    typeof rules === "object" &&
-                    !Array.isArray(rules) &&
-                    rules.categories
-                ) {
-                    var engineRules = T.rulesToEngine(rules, E.norm);
-                    Object.keys(engineRules).forEach(function (k) {
-                        E.DEFAULT_RULES[k] = engineRules[k];
-                    });
-                    // Onthoud de originele (net geschreven) categorienaam voor
-                    // de wizard; de engine-sleutels zijn genormeerd (klein).
-                    Object.keys(rules.categories).forEach(function (orig) {
-                        ruleDisplayNames[E.norm(orig)] = orig;
-                    });
-                    changed = true;
-                }
-                if (!changed) return;
+                if (!applyCatalogPayload(res[0], res[1])) return;
                 if (parsed) {
                     applyCatalog(parsed);
                     renderTable();
@@ -600,6 +604,15 @@
             line.pickupText = value
                 ? value.slice(8, 10) + "/" + value.slice(5, 7) + "/" + value.slice(2, 4)
                 : "";
+        } else if (field === "product") {
+            var nextProd = String(value == null ? "" : value).trim();
+            if (nextProd !== line.product) {
+                line.product = nextProd;
+                line.productRaw = nextProd;
+                if (T && T.lookupCategory && catalog) {
+                    line.category = T.lookupCategory(catalog, nextProd) || "";
+                }
+            }
         } else {
             line[field] = String(value == null ? "" : value).trim();
         }

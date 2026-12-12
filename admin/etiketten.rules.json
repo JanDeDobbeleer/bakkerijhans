@@ -1,3 +1,6 @@
 {
-    "brood": { "mode": "unit" }
+    "brood": { "mode": "unit" },
+    "taarten": { "mode": "unit" },
+    "chocolade lactosevrij": { "mode": "unit" },
+    "koekjes": { "mode": "unit" }
 }
