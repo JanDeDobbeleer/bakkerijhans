@@ -1472,6 +1472,7 @@
         d.style.top = mm(slot.y);
         d.style.width = mm(fmt.w);
         d.style.height = mm(fmt.h);
+        if (fmt.padding) d.style.padding = fmt.padding;
 
         var prod = el(
             "div",

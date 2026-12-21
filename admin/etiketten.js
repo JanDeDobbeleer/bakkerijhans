@@ -409,15 +409,18 @@
     // All sizes in mm. Page is A4 unless `page` given.
     var FORMATS = {
         "a4-2x8": {
-            name: "A4 – 16 labels (2×8), 99,1 × 33,9 mm",
+            // Ref. 11037, square corners: full page width, 0.5 mm top/bottom.
+            name: "A4 – 16 labels (2×8), 105 × 37 mm",
             cols: 2,
             rows: 8,
-            w: 99.1,
-            h: 33.9,
-            left: 4.65,
-            top: 12.9,
-            gapX: 2.5,
+            w: 105,
+            h: 37,
+            left: 0,
+            top: 0.5,
+            gapX: 0,
             gapY: 0,
+            // Keeps text out of the printer's unprintable page edge.
+            padding: "4.5mm 5mm",
         },
         "a4-3x8": {
             name: "A4 – 24 labels (3×8), 70 × 37,1 mm, zonder marge",
